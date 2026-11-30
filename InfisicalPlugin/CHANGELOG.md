@@ -9,6 +9,13 @@ holds the original changelog at fork time, unchanged.
 
 ## Unreleased
 
+## 0.1.1 - 2026-11-30
+
+### Changed
+
+- Supported IDE range extended from 2025.3 only to 2025.3 through 2026.3 (builds 253 to 263);
+  the plugin verifier checks each of these versions
+
 ## 0.1.0 - 2026-11-30
 
 ### Added
