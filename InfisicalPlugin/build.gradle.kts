@@ -47,20 +47,22 @@ tasks.test {
 intellijPlatform {
     instrumentCode = false
 
-    // Without untilBuild, verifyPlugin by default also tests against open EAP builds (e.g. 261/262),
-    // whose plugin layout (e.g. Spring Boot bundling) is still changing and produces false-positive
-    // "package not found" errors. Pinned to the tested 253.x branch (2025.3.x).
+    // Supported range: 2025.3 (253) to 2026.3 (263). Each major version in this range is listed
+    // in pluginVerification below; raise untilBuild only together with a new verified IDE.
     pluginConfiguration {
         ideaVersion {
-            untilBuild = "253.*"
+            untilBuild = "263.*"
         }
     }
 
     pluginVerification {
         ides {
-            // The verifier deliberately tests only against this one version, instead of the open
-            // (possibly EAP) range that would be derived from since-build/until-build
+            // Explicit released versions instead of the range derived from since/until-build, which
+            // would also pull in EAP builds whose plugin layout is still changing.
             create(IntelliJPlatformType.IntellijIdeaUltimate, "2025.3.6.1")
+            create(IntelliJPlatformType.IntellijIdeaUltimate, "2026.1.5.2")
+            create(IntelliJPlatformType.IntellijIdeaUltimate, "2026.2.5.1")
+            create(IntelliJPlatformType.IntellijIdeaUltimate, "2026.3.0.1")
         }
     }
 }
