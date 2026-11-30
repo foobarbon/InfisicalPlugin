@@ -7,7 +7,9 @@ forked from its `main` branch at commit `322f68c` (2026-09-10). The sections abo
 `0.0.0` list only what the fork added, changed or removed. `0.0.0` is not a release of the fork: it
 holds the original changelog at fork time, unchanged.
 
-## [Unreleased]
+## Unreleased
+
+## 0.1.0 - 2026-11-30
 
 ### Added
 
@@ -68,7 +70,7 @@ holds the original changelog at fork time, unchanged.
 - Malformed login tokens are treated as invalid instead of throwing an exception
 - The environment list never loaded in a project without `.infisical.json`
 
-## [0.0.0] - 2026-09-10 (upstream at fork point)
+## 0.0.0 - 2026-09-10 (upstream at fork point)
 
 ### Added
 
