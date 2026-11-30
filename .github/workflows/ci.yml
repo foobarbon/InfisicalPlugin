@@ -138,9 +138,18 @@ jobs:
         run: |
           ZIP_PATH=$(ls build/distributions/*.zip)
           ZIP_NAME=$(basename "$ZIP_PATH")
-          JAR_PATH=$(unzip -l "$ZIP_PATH" | grep -o '[^ ]*/lib/[^ ]*\.jar$' | head -1)
-          unzip -p "$ZIP_PATH" "$JAR_PATH" > /tmp/plugin.jar
-          unzip -p /tmp/plugin.jar META-INF/plugin.xml > /tmp/plugin.xml
+          # lib/ holds several jars (e.g. *-searchableOptions.jar): use the one with the descriptor.
+          for JAR_PATH in $(unzip -Z1 "$ZIP_PATH" | grep '/lib/[^/]*\.jar$'); do
+            unzip -p "$ZIP_PATH" "$JAR_PATH" > /tmp/plugin.jar
+            if unzip -p /tmp/plugin.jar META-INF/plugin.xml > /tmp/plugin.xml 2>/dev/null; then
+              break
+            fi
+            rm -f /tmp/plugin.xml
+          done
+          if [ ! -s /tmp/plugin.xml ]; then
+            echo "::error::No jar in ${ZIP_NAME} contains META-INF/plugin.xml"
+            exit 1
+          fi
           VERSION=$(grep -o '<version>[^<]*</version>' /tmp/plugin.xml | sed -e 's/<version>//' -e 's/<\/version>//')
           SINCE_BUILD=$(grep -o 'since-build="[^"]*"' /tmp/plugin.xml | head -1 | cut -d'"' -f2)
           UNTIL_BUILD=$(grep -o 'until-build="[^"]*"' /tmp/plugin.xml | head -1 | cut -d'"' -f2)
