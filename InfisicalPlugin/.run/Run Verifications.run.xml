@@ -20,10 +20,10 @@
     <ExternalSystemReattachDebugProcess>true</ExternalSystemReattachDebugProcess>
     <ExternalSystemDebugDisabled>false</ExternalSystemDebugDisabled>
     <EXTENSION ID="com.intellij.execution.ExternalSystemRunConfigurationJavaExtension">
-      <extension name="com.abuscom.infisicalplugin.infisical.injectSecrets.InjectSecretsRunConfigurationExtension">
+      <extension name="io.github.foobarbon.infisicalplugin.infisical.injectSecrets.InjectSecretsRunConfigurationExtension">
         <InfisicalSecretsInjection enabled="false" environment="LOGIN PLEASE.." />
       </extension>
-      <extension name="com.abuscom.infisicalplugin.infisical.injectSecrets.gradle.InjectSecretsRunConfigurationExtension">
+      <extension name="io.github.foobarbon.infisicalplugin.infisical.injectSecrets.gradle.InjectSecretsRunConfigurationExtension">
         <InfisicalSecretsInjection enabled="false" />
       </extension>
     </EXTENSION>

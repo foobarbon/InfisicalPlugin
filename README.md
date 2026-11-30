@@ -1,71 +1,72 @@
-# Plugin Installation & Nutzung
+# Let's Get Infisical
 
-> **Unterstützte IDEs:** IntelliJ IDEA Ultimate (Gradle/Spring-Boot-/Maven-/Python-Integration). Für
-> die npm-Integration wird zusätzlich das gebundelte NodeJS-Plugin benötigt (in IntelliJ IDEA
-> Ultimate bereits enthalten, z. B. auch über WebStorm nutzbar). Für die Python-Integration werden
-> zusätzlich die Marketplace-Plugins **PythonCore** und **Pythonid** benötigt (Python-Support ist
-> nicht automatisch in Ultimate enthalten, muss separat installiert werden).
+IntelliJ plugin that injects secrets from [Infisical](https://infisical.com) into run
+configurations. It is an unofficial plugin, not affiliated with Infisical.
 
-## Funktionalitäten
+> **Fork notice:** This is a fork of
+> [FabianSanterTUGraz/InfisicalPlugin](https://github.com/FabianSanterTUGraz/InfisicalPlugin)
+> (forked from `main` at commit `322f68c`, 2026-09-10). It uses its own plugin id
+> (`io.github.foobarbon.infisicalplugin`) and installs side by side with the original. Main
+> differences: strictly read-only towards Infisical, self-hosted instances, secret folders and
+> JUnit support. See [CHANGELOG.md](InfisicalPlugin/CHANGELOG.md) for everything the fork
+> added, changed or removed.
 
-- **Browser-basierter Login:** Anmeldung erfolgt einmalig über die Infisical-Weboberfläche; das Plugin startet dafür kurzzeitig einen lokalen Callback-Server (`localhost:8010`), der das JWT-Token entgegennimmt.
-- **Sichere Token-Speicherung:** Das Token wird über die IntelliJ PasswordSafe-API gespeichert, nicht im Klartext.
-- **Automatische Ablaufprüfung:** Vor jedem Start wird geprüft, ob das gespeicherte Token noch gültig ist (JWT-Expiry). Ist es abgelaufen, wird es automatisch verworfen und die Login-Option erscheint wieder.
-- **Environment-Auswahl:** Über ein Dropdown in der Run-Configuration (bzw. im Infisical-Tab bei npm) lässt sich pro Konfiguration die gewünschte Umgebung (z. B. `dev`, `prod`) auswählen.
-- **Automatische Secret-Injection:** Beim Start einer aktivierten Run-Configuration (Gradle/SpringBoot, Maven, npm/Node oder Python) werden die Secrets des gewählten Environments automatisch als Umgebungsvariablen in den gestarteten Prozess injiziert — keine lokalen `.env`-Dateien mehr nötig.
-- **Standardmäßig deaktiviert:** Neu angelegte Run-Configurations haben die Infisical-Injection zunächst deaktiviert; sie muss pro Run-Configuration explizit aktiviert werden (Gradle/Spring Boot/Maven/Python: **Modify options** → Haken bei **Infisical**).
-- **Frischer Secret-Abruf bei jedem Start:** Vor jedem Start einer aktivierten Run-Configuration werden die Secrets des gewählten Environments direkt von der Infisical-Cloud abgerufen — kein lokales Zwischenspeichern zwischen Starts, kein Versionsabgleich. Änderungen in der Web-UI sind damit beim nächsten Start sofort wirksam.
-- **Lokale Overrides (`.infisical.local.json`):** Für maschinenspezifische Pfade lassen sich einzelne Secret-Werte lokal überschreiben, ohne die zentralen Cloud-Werte zu verändern; diese Overrides überleben einen Environment-Wechsel.
-- **Automatisches Tagging machine-spezifischer Secrets:** Secrets, die als lokaler Pfad-Override erkannt werden (siehe oben), werden zusätzlich in Infisical selbst mit dem Tag `specificpaths` versehen — damit Teammitglieder sie in der Infisical-Web-App per Tag-Filter finden und dort einen eigenen Personal Override setzen können. Das Tagging ist fail-open: Schlägt es fehl (z. B. fehlende Schreibrechte), wird nur eine Warnung geloggt, das eigentliche Laden der Secrets bricht nicht ab.
-- **Personal-Override-Auflösung:** Secrets werden inklusive persönlicher Overrides abgerufen — ein in der Infisical-Web-App individuell gesetzter Wert ersetzt automatisch den geteilten Wert für denselben Key beim Laden.
-- **Fehlerbehandlung über Notifications:** Fehlende `.infisical.json`, ungültiges/abgelaufenes Token oder HTTP-Fehler bei der API führen zu einer IDE-Benachrichtigung statt zu einem Absturz oder stillem Fehlschlag. Der Run/Build-Prozess wird dabei nicht abgebrochen — er läuft ohne Secret-Injection weiter, genau wie bei deaktiviertem Plugin.
-- **Pro-Run-Configuration persistierte Einstellungen:** Ob Infisical aktiviert ist und welches Environment gewählt wurde, wird pro Run-Configuration gespeichert und bleibt über IDE-Neustarts hinweg erhalten.
+# Plugin Installation & Usage
+
+> **Supported IDEs:** IntelliJ IDEA Ultimate (Gradle/Spring Boot/Maven/Python integration). The
+> npm integration additionally needs the bundled NodeJS plugin (already included in IntelliJ IDEA
+> Ultimate, and also usable e.g. through WebStorm). The Python integration additionally needs the
+> Marketplace plugins **PythonCore** and **Pythonid** (Python support is not automatically
+> included in Ultimate and must be installed separately).
+
+## Features
+
+- **Browser-based login:** You log in once through the Infisical web UI; for this, the plugin briefly starts a local callback server (`localhost:8010`) that receives the JWT token.
+- **Secure token storage:** The token is stored via the IntelliJ PasswordSafe API, not in plain text.
+- **Automatic expiry check:** Before every start, the plugin checks whether the stored token is still valid (JWT expiry). If it has expired, it is discarded automatically and the login option appears again.
+- **Environment selection:** A dropdown in the run configuration (or in the Infisical tab for npm) lets you choose the environment (e.g. `dev`, `prod`) per configuration.
+- **Secret path:** A **Path** field per run configuration selects the folder inside the environment that secrets are loaded from (default `/`, e.g. `/backend`).
+- **Automatic secret injection:** When an enabled run configuration starts (Gradle/Spring Boot, JUnit, Maven, npm/Node, Python or Nx), the secrets of the selected environment are automatically injected as environment variables into the started process — no local `.env` files needed anymore.
+- **Disabled by default:** Newly created run configurations have Infisical injection disabled at first; it must be enabled explicitly per run configuration (Gradle/Spring Boot/JUnit/Maven/Python: **Modify options** → tick **Infisical**).
+- **Fresh secret fetch on every start:** Before every start of an enabled run configuration, the secrets of the selected environment are fetched directly from Infisical — no local caching between starts, no version comparison. Changes made in the web UI therefore take effect on the next start.
+- **Local overrides (`.infisical.local.json`):** For machine-specific paths, individual secret values can be overridden locally without changing the central values in Infisical; these overrides survive an environment switch.
+- **Read-only:** The plugin only reads from Infisical. It never creates, changes or tags secrets, environments or tags — so read access to the project is all it needs.
+- **Your own values win:** A variable set in the run configuration always takes precedence over the Infisical secret with the same name — see [Which value wins](#which-value-wins-override-priority).
+- **Personal override resolution:** Secrets are fetched including personal overrides — a value set individually in the Infisical web app automatically replaces the shared value for the same key when loading.
+- **Error handling via notifications:** No selected project/environment, an unreadable `.infisical.json`, an invalid/expired token or HTTP errors from the API lead to an IDE notification instead of a crash or a silent failure. The run/build process is not aborted — it continues without secret injection, exactly as if the plugin were disabled.
+- **Settings persisted per run configuration:** Whether Infisical is enabled and which project, environment and path were selected is stored per run configuration and survives IDE restarts (except for Maven and Python, see their known limitations below).
 
 ## Installation
 
-1. In der IDE: **File > Settings > Plugins** → Zahnrad-Symbol (⚙) oben rechts → **Manage Plugin Repositories...**
+1. In the IDE: **File > Settings > Plugins** → gear icon (⚙) at the top right → **Manage Plugin Repositories...**
+2. Add the following URL via `+` (one time only):
 
-   ![Alt-Text](docs/ExampleScreenshots/woInstallieren.png)
-2. Über `+` folgende URL eintragen (einmalig):
+   https://github.com/foobarbon/InfisicalPlugin/releases/latest/download/updatePlugins.xml
 
-   https://github.com/FabianSanterTUGraz/InfisicalPlugin/releases/latest/download/updatePlugins.xml
+3. In the **Marketplace** tab, search for **Let's Get Infisical** and click **Install**.
 
-   ![Alt-Text](docs/ExampleScreenshots/custompluginrepositories.png)
+4. Restart the IDE and check that the plugin is listed under **Plugins**.
 
-3. Im Reiter **Marketplace** nach `InfisicalPlugin` suchen und **Install** klicken.
+From then on, future updates are detected automatically by the IDE and no longer need to be installed manually.
 
-4. IDE neu starten und prüfen, ob das Plugin unter **Plugins** aufgeführt wird.
+## Connecting to the Infisical instance
 
-Zukünftige Updates werden ab dann automatisch von der IDE erkannt und müssen nicht mehr manuell nachinstalliert werden.
+The plugin talks to `https://eu.infisical.com` by default. To use another instance (e.g. Infisical
+Cloud US or a self-hosted server), set its URL under **Settings > Tools > Infisical**. Only `https`
+URLs are accepted (`http` only for `localhost`); changing the URL logs you out.
 
-## Infisical CLI installieren
+To log in, click the **Login** button in the Infisical section of a run configuration. Your
+browser opens the Infisical login page, and the plugin stores the token once you have logged in.
 
-Um Infisical selbst zu installieren (welche man im nächsten Schritt braucht) kann es mit npm folgendermaßen installiert werden:
+## Optional configuration: `.infisical.json`
 
-```
-npm install -g @infisical/cli
-npm update -g @infisical/cli
-```
+The plugin does **not** need this file: the Infisical project, environment and path are saved per
+run configuration in its Infisical settings. An `.infisical.json` in the project root is only used as a
+**default** for run configurations that have no selection of their own yet (e.g. newly created ones),
+which is handy when the whole team works on the same Infisical project. The plugin only reads it and
+never creates or changes it. The Infisical CLI (`infisical run`, `infisical export`) uses the same file.
 
-Alternativ alle Installationsmöglichkeiten: https://infisical.com/docs/cli/overview#debian%2Fubuntu
-
-## Verbindung mit der Infisical-Instanz
-
-Damit man im nächsten Schritt die init-Funktion aufrufen kann, muss man sich erstmals über die infisical CLI verbinden. Das Plugin spricht immer fest mit `https://app.infisical.eu` - es gibt keine Möglichkeit mehr, darüber eine andere (z.B. selfhosted) Instanz auszuwählen.
-
-![Alt-Text](docs/ExampleScreenshots/anmeldung_cli.png)
-
-```
-   https://app.infisical.eu
-   ```
-
-![Alt-Text](docs/ExampleScreenshots/select_domain.png)
-
-Dann wird man umgeleitet um sich einmalig anzumelden. 
-
-## Konfiguration: `.infisical.json`
-
-Damit das Plugin funktioniert, muss im Projekt-Root eine `.infisical.json`-Datei mit folgendem Format vorhanden sein:
+Format:
 ```json
 {
   "workspaceId": "...…..-....-....-....-............",
@@ -74,25 +75,13 @@ Damit das Plugin funktioniert, muss im Projekt-Root eine `.infisical.json`-Datei
 }
 ```
 
-Diese Datei wird über folgenden Befehl erzeugt:
+## Special case: hardcoded machine paths
 
-```bash
-infisical init
-```
+Some values have the form of a local, machine-specific path (e.g. `C:/Users/...`, `/home/<user>/...`) and therefore have to be set individually for your own machine. For this, you can manually create an additional file named `.infisical.local.json` in the same directory as the `.infisical.json` file. The plugin does **not** create this file automatically — it is a purely manual, optional mechanism for rare local debugging cases; if it does not exist, nothing happens.
 
-Anschließend den Anweisungen im Terminal folgen, um die Verbindung herzustellen.
+The local values take precedence over the values from Infisical — so you can also temporarily override a single value if needed. When you switch environments, the local values are kept and do not need to be entered again when switching back.
 
-> **Hinweis:** Diese Datei enthält keine sensiblen Daten und kann daher problemlos ins Repository eingecheckt werden.
-
-## Spezieller Fall für hardcoded machine paths
-
-Manche Werte haben die Form eines lokalen, maschinenspezifischen Pfads (z. B. `C:/Users/...`, `/Workspace/abuscom/...`) und müssen daher für den eigenen Rechner individuell gesetzt werden. Dafür kann im selben Verzeichnis wie die `.infisical.json`-Datei manuell eine zusätzliche Datei namens `.infisical.local.json` angelegt werden. Das Plugin legt diese Datei **nicht** automatisch an — sie ist ein rein manueller, optionaler Mechanismus für seltene lokale Debugging-Fälle; existiert sie nicht, passiert einfach nichts.
-
-Die lokalen Werte haben Vorrang vor den Werten aus Infisical — damit lässt sich bei Bedarf auch temporär ein einzelner Wert überschreiben. Beim Wechsel des Environments bleiben die lokalen Werte erhalten und müssen beim Zurückwechseln nicht erneut eingetragen werden.
-
-Zusätzlich markiert das Plugin genau diese erkannten Secrets automatisch auch serverseitig in Infisical mit dem Tag `specificpaths` (sichtbar am Secret in der Web-App) — das ist rein informativ fürs Team und hat keinen Einfluss auf den lokalen Override hier.
-
-Die `.infisical.local.json` hat folgende Form:
+The `.infisical.local.json` has the following form:
 
 ```json
 {
@@ -102,246 +91,240 @@ Die `.infisical.local.json` hat folgende Form:
 }
 ```
 
-Das ist ein sehr spezieller Anwendungsfall und sollte selten vorkommen.
+This is a very special use case and should be rare.
 
-> **Hinweis:** Diese Datei gehört ins `.gitignore` und darf keinesfalls eingecheckt werden (sie enthält Geheimnisse wie eine `.env`-Datei).
+> **Note:** This file belongs in `.gitignore` and must never be committed (it contains secrets, like a `.env` file).
 
-> **Achtung:** Beim Eintragen der lokalen Werte muss extrem genau auf das erwartete Format geachtet werden — es reicht nicht immer, einfach den rohen Pfad einzutragen. Im `af-workspace`-Projekt z. B. müssen maschinenspezifische Pfade als `file:C:\...`-URI statt als reiner Pfad-String hinterlegt werden. Welches Format konkret erwartet wird, hängt davon ab, wie der jeweilige Konsument (Build-Tool, Framework, Skript) den Wert weiterverarbeitet — das muss projektspezifisch anhand des tatsächlichen File-Handlings geprüft werden, nicht pauschal angenommen werden.
+> **Caution:** When entering the local values, pay very close attention to the expected format — simply entering the raw path is not always enough. Some projects, for example, expect machine-specific paths as a `file:C:\...` URI instead of a plain path string. Which format is expected depends on how the respective consumer (build tool, framework, script) processes the value — this must be checked per project against the actual file handling, not assumed across the board.
 
+## Which value wins (override priority)
 
-## Für Gradle/SpringBoot
+If the same variable name is set in several places, the value from the highest entry in this list
+reaches the started process:
 
-1. Bestehende Gradle-Run-Configuration aktivieren: Drei-Punkte-Menü neben dem Debug-Symbol → **Edit Configurations** → 
-**Modify Options** → Haken bei **Infisical** setzen.
+1. **The run configuration's environment variables**, including **.env files** attached to a JUnit or
+   Spring Boot run configuration. The plugin never overwrites a variable that is already set there,
+   even if its value is empty, so `DB_PASSWORD=` (empty) blocks the Infisical secret.
+2. **`.infisical.local.json`** (see above): replaces the values downloaded from Infisical, for every
+   run configuration of the project.
+3. **The Infisical secret**, including your **personal override** set in the Infisical web app.
+4. **The operating system's environment** (only if the run configuration passes it on): an Infisical
+   secret overrides a variable of the same name that only exists there.
 
-   ![Alt-Text](docs/ExampleScreenshots/pluginAktivieren.png)
-2. Danach erscheinen die Login-Option sowie eine Checkbox, mit der Infisical aktiviert oder pausiert werden kann.
-   ![Alt-Text](docs/ExampleScreenshots/loginfeld.png)
-3. Über das Login-Feld wirst du zur Login-Seite weitergeleitet, auf der du dich mit deinen Zugangsdaten anmeldest.
-   ![Alt-Text](docs/ExampleScreenshots/login.png)
-4. Nach dem Login kannst du über das Dropdown-Menü die gewünschte Umgebung (Environment) auswählen.
-   ![Alt-Text](docs/ExampleScreenshots/dropdownmenu.png)
+This holds for all supported run types (Gradle, Spring Boot, JUnit, Maven, npm/Node, Python, Nx).
+For JUnit, Spring Boot and Gradle it was checked in IntelliJ's bytecode (2025.3.6.1): the run
+configuration's variables are copied into the process environment before the plugin's hook runs,
+and the plugin only adds names that are not set yet.
 
-Sobald das Plugin aktiviert ist, können Gradle-Projekte wie gewohnt über **Run** gestartet werden. Lokale Environment-Dateien können vollständig aus dem Projektordner gelöscht werden, da die Werte jetzt über Infisical bereitgestellt werden.
+## For Gradle/Spring Boot
 
+1. Enable an existing Gradle run configuration: three-dot menu next to the debug icon → **Edit Configurations** →
+**Modify Options** → tick **Infisical**.
+2. The Infisical section then appears with a **Login** button.
+3. **Login** opens the Infisical login page in your browser, where you log in with your credentials.
+4. After logging in, choose the project, environment and path from the dropdowns.
 
-## Für Maven
+Once the plugin is enabled, Gradle projects can be started via **Run** as usual. Local environment files can be deleted completely from the project folder, since the values are now provided by Infisical.
 
-Aktivierung läuft identisch zu Gradle/Spring Boot: Drei-Punkte-Menü neben dem Debug-Symbol → **Edit Configurations** → **Modify Options** → Haken bei **Infisical** setzen, danach Login und Environment-Auswahl wie gewohnt.
+## For JUnit
 
-Die injizierten Werte stehen als Umgebungsvariablen des laufenden Maven-Prozesses zur Verfügung — z. B. lesbar über `exec-maven-plugin` (`exec:java`), Tests (Surefire/Failsafe) oder jedes andere Plugin, das `System.getenv(...)` aufruft.
+Enabling works exactly as for Gradle/Spring Boot: open the JUnit run configuration → **Modify options**
+→ tick **Infisical** (under **Secrets Management**), then log in and select project, environment and path.
 
-> **Bekannte Einschränkung:** Ob Infisical aktiviert ist und welches Environment gewählt wurde, wird für Maven-Run-Configurations aktuell **nicht** über IDE-Neustarts hinweg gespeichert (anders als bei Gradle/Spring Boot/npm) — die Checkbox muss nach einem Neustart der IDE erneut gesetzt werden.
+The secrets are passed to the test process as environment variables (`System.getenv(...)`) and are
+never saved with the run configuration. Tests started via **Run tests using: Gradle** are Gradle run
+configurations; enable Infisical there instead.
 
-## Für npm
+## For Maven
 
-Steuerung bleibt die gleiche jedoch muss Infisical nicht manuell aktiviert werden sondern kann direkt über den Reiter **Infisical** neben **Browser / Live Edit** aufgerufen werden.
-   ![Alt-Text](docs/ExampleScreenshots/howtoNPM.png)
+Enabling works exactly as for Gradle/Spring Boot: three-dot menu next to the debug icon → **Edit Configurations** → **Modify Options** → tick **Infisical**, then log in and select the environment as usual.
 
-Nach Aktivierung sind die Schritte die selbe wie bei Gradle.
-> Ausführung über das terminal via npm start wird nicht unterstützt! 
+The injected values are available as environment variables of the running Maven process — readable e.g. via `exec-maven-plugin` (`exec:java`), tests (Surefire/Failsafe) or any other plugin that calls `System.getenv(...)`.
 
-## Für Python
+> **Known limitation:** For Maven run configurations, whether Infisical is enabled and which environment was selected is currently **not** saved across IDE restarts (unlike Gradle/Spring Boot/npm) — the checkbox has to be ticked again after restarting the IDE.
 
-Voraussetzung: Die Marketplace-Plugins **PythonCore** (Python Community Edition) und **Pythonid**
-(Python) müssen in der IDE installiert und aktiviert sein — Python-Support ist nicht automatisch
-in IntelliJ IDEA Ultimate enthalten.
+## For npm
 
-Aktivierung läuft identisch zu Gradle/Spring Boot/Maven: Drei-Punkte-Menü neben dem Debug-Symbol →
-**Edit Configurations** → **Modify Options** → Haken bei **Infisical** setzen, danach Login und
-Environment-Auswahl wie gewohnt.
+The controls stay the same, but Infisical does not need to be enabled manually; it can be opened directly via the **Infisical** tab next to **Browser / Live Edit**.
 
-Die injizierten Werte stehen als Umgebungsvariablen des laufenden Python-Prozesses zur Verfügung —
-z. B. lesbar über `os.environ.get(...)`.
+After enabling, the steps are the same as for Gradle.
+> Running from the terminal via `npm start` is not supported!
 
-> **Bekannte Einschränkung:** Ob Infisical aktiviert ist und welches Environment gewählt wurde,
-> wird für Python-Run-Configurations aktuell **nicht** über IDE-Neustarts hinweg gespeichert
-> (anders als bei Gradle/Spring Boot/npm) — die Checkbox muss nach einem Neustart der IDE erneut
-> gesetzt werden.
+## For Python
 
-## Fehlermeldungen
+Prerequisite: the Marketplace plugins **PythonCore** (Python Community Edition) and **Pythonid**
+(Python) must be installed and enabled in the IDE — Python support is not automatically
+included in IntelliJ IDEA Ultimate.
 
-Eine Übersicht aller Fehlermeldungen des Plugins und was sie bedeuten findest du in
+Enabling works exactly as for Gradle/Spring Boot/Maven: three-dot menu next to the debug icon →
+**Edit Configurations** → **Modify Options** → tick **Infisical**, then log in and select the
+environment as usual.
+
+The injected values are available as environment variables of the running Python process —
+readable e.g. via `os.environ.get(...)`.
+
+> **Known limitation:** For Python run configurations, whether Infisical is enabled and which
+> environment was selected is currently **not** saved across IDE restarts
+> (unlike Gradle/Spring Boot/npm) — the checkbox has to be ticked again after restarting
+> the IDE.
+
+## Error messages
+
+An overview of all error messages of the plugin and what they mean can be found in
 [docs/error-messages.md](docs/error-messages.md).
 
-## Entwicklung
+## Development
 
-Für Beiträge am Plugin selbst (nicht nur die Nutzung):
+For contributions to the plugin itself (not just using it):
 
-1. Projekt in IntelliJ IDEA Ultimate als Gradle-Projekt öffnen (Verzeichnis `InfisicalPlugin/`).
-2. Plugin in einer Sandbox-IDE starten: `./gradlew runIde`.
-3. Tests ausführen: `./gradlew test`.
-4. Vor jedem Release-Tag den Plugin-Verifier laufen lassen: `./gradlew verifyPlugin`.
+1. Open the project in IntelliJ IDEA Ultimate as a Gradle project (directory `InfisicalPlugin/`).
+2. Start the plugin in a sandbox IDE: `./gradlew runIde`.
+3. Run the tests: `./gradlew test`.
+4. Run the plugin verifier before every release tag: `./gradlew verifyPlugin`.
 
-Details zu CI/CD und Release-Ablauf siehe `.gitlab-ci.yml` sowie den `/version`-Skill.
+CI/CD and the release process are defined in `.github/workflows/ci.yml`: pushing a `v*` tag builds the plugin and publishes a GitHub Release.
 
-### Eigene Sandbox-Config hinzufügen
+### Sandbox with a test project
 
-`./gradlew runIde` startet nur eine leere Sandbox-IDE ohne geöffnetes Projekt. Zum Testen einer
-konkreten Injection (Gradle, npm, Maven, Python, Nx, ...) braucht es stattdessen eine Sandbox, die
-direkt ein echtes lokales Test-Projekt öffnet. Dafür registriert `InfisicalPlugin/build.gradle.kts`
-für jedes Test-Projekt einen eigenen `runIde`-Task nach folgendem, bereits mehrfach vorhandenem
-Muster:
+`./gradlew runIde` starts an empty sandbox IDE. To test a concrete injection (Gradle, npm, Maven,
+Python, Nx, ...), start a sandbox that opens a local test project directly:
 
-```kotlin
-intellijPlatformTesting {
-    runIde {
-        register("NAME") {
-            task {
-                args = listOf("pfad/zum/lokalen/test-projekt")
-            }
-        }
-    }
-}
+```bash
+./gradlew runIdeWithProject -PsandboxProject=C:/path/to/test-project
 ```
 
-Vorgehen für eine neue Sandbox-Config:
+To avoid typing the path every time, put `sandboxProject=C:/path/to/test-project` into your
+`~/.gradle/gradle.properties`. That keeps the machine-specific path out of the repository.
 
-1. Am Dateiende von `build.gradle.kts` liegt bereits ein unausgefüllter Platzhalter-Block mit dem
-   Kommentar `//Für nachfolger hier Sandbox eintragen und neu synchen sollte eine neue run
-   configuration sein:` — entweder diesen Block ausfüllen oder (üblicher, damit der Platzhalter für
-   den nächsten Kollegen erhalten bleibt) einen neuen `intellijPlatformTesting { runIde { register(...) { ... } } }`-Block
-   nach demselben Muster ergänzen.
-2. `register(...)` einen frei wählbaren, **eindeutigen** Namen geben (z. B. `"runIdeTestJavascript"`,
-   `"runISA"`, `"python test"`) — daraus erzeugt Gradle automatisch einen zugehörigen `runIde*`-Task.
-3. `args = listOf("C:/Pfad/zum/Projekt")` ist der einzige Pflichtwert: der absolute Pfad zu einem
-   lokalen Verzeichnis, das die Sandbox-IDE beim Start automatisch als Projekt öffnet — idealerweise
-   ein Projekt, das den Run-Config-Typ enthält, den man gerade testen will (z. B. ein npm-Projekt
-   für die Node-Injection, ein Nx-Monorepo für die Nx-Injection).
-4. Gradle-Projekt neu synchronisieren (Gradle-Tool-Fenster in IntelliJ → Reload-Symbol). Danach
-   erscheint automatisch eine neue Run/Debug-Configuration mit demselben Namen, über die sich die
-   Sandbox-IDE direkt mit dem Testprojekt starten lässt — kein manuelles Anlegen einer
-   Run-Configuration nötig.
-5. **Wichtig:** Diese Pfade sind maschinenspezifisch (alle bestehenden Einträge zeigen aktuell auf
-   `C:/Users/Abuscom/workspace/...`). Für ein eigenes Test-Setup entweder ein eigenes lokales
-   Test-Projekt an dieser Stelle anlegen oder eine eigene, neue `register(...)`-Zeile mit dem
-   eigenen Pfad ergänzen statt bestehende Pfade zu überschreiben — sonst funktionieren die
-   Sandbox-Configs der Kolleg:innen nicht mehr.
+## Further development of the plugin
 
-## Weiterentwickeln am Plugin
+For a deeper introduction before larger changes (e.g. supporting another language):
 
-Für einen tieferen Einstieg vor größeren Änderungen (z. B. Unterstützung einer weiteren Sprache):
+- [docs/architecture.md](docs/architecture.md) — a compact, human-oriented overview of the login flow, cache mechanism, API endpoints and injection mechanisms, including a step-by-step guide to connecting another language.
 
-- [SYSTEM_ARCHITEKTUR.md](SYSTEM_ARCHITEKTUR.md) — kompakter, für Menschen geschriebener Überblick über Login-Flow, Cache-Mechanismus, API-Endpunkte und die Injection-Mechanismen, inklusive Schritt-für-Schritt-Anleitung zum Anbinden einer weiteren Sprache.
-- [erkenntnisse/CLAUDE_KONTEXT.md.txt](erkenntnisse/CLAUDE_KONTEXT.md.txt) — ausführlicher Projektkontext, gedacht als Einstiegspunkt für einen KI-Agenten (z. B. Claude), der beim Weiterarbeiten am Plugin schnell den vollen Überblick braucht.
+## Technical background: how the plugin hooks into the run processes
 
-## Technischer Hintergrund: Wie sich das Plugin in die Run-Prozesse einhakt
-
-Die fünf unterstützten Run-Config-Typen (Gradle, native Spring-Boot-Configs, npm/Node, Maven, Python) starten ihre Prozesse intern auf grundverschiedene Arten. Deshalb nutzt das Plugin für jeden Typ einen eigenen, dafür passenden Extension-Point statt eines einzigen generischen Hooks.
+The supported run config types (Gradle, native Spring Boot configs, JUnit, npm/Node, Maven, Python, Nx) start their processes internally in fundamentally different ways. That is why the plugin uses a separate, suitable extension point for each type instead of a single generic hook.
 
 ### Gradle (`ExternalSystemRunConfiguration`)
 
-Ein Gradle-Task wird nicht als einfacher Java-Prozess gestartet, sondern über die Gradle Tooling API an einen Gradle-Daemon delegiert. Es gibt dabei nie ein `JavaParameters`-Objekt, das am Ende in eine `GeneralCommandLine` übersetzt wird — der generische `RunConfigurationExtension`-Callback `updateJavaParameters` wird für diesen Weg von der Plattform schlicht nie aufgerufen, egal was `isApplicableFor` zurückgibt.
+A Gradle task is not started as a plain Java process, but delegated to a Gradle daemon via the Gradle Tooling API. There is never a `JavaParameters` object that is eventually translated into a `GeneralCommandLine` — the generic `RunConfigurationExtension` callback `updateJavaParameters` is simply never called by the platform on this path, no matter what `isApplicableFor` returns.
 
-Der tatsächlich wirksame Hook ist deshalb `InjectIntoGradleProcess implements GradleExecutionHelperExtension`, registriert über den Gradle-Plugin-eigenen Extension-Point `org.jetbrains.plugins.gradle.executionHelperExtension`. Dessen `configureSettings(GradleExecutionSettings, GradleExecutionContext)` wird von `GradleExecutionHelper.setupEnvironment()` für jede Gradle-Ausführung aufgerufen, bevor die eigentliche Tooling-API-Operation losläuft. Da dieser Callback keine Referenz auf die RunConfiguration hat, liest er Checkbox/Dropdown-Auswahl nicht selbst aus, sondern aus dem statischen `Cache`-Singleton, in den `InjectSecretsRunConfigListener` (Event `processStartScheduled`) sie vorher geschrieben hat.
+The hook that actually works is therefore `InjectIntoGradleProcess implements GradleExecutionHelperExtension`, registered via the Gradle plugin's own extension point `org.jetbrains.plugins.gradle.executionHelperExtension`. Its `configureSettings(GradleExecutionSettings, GradleExecutionContext)` is called by `GradleExecutionHelper.setupEnvironment()` for every Gradle execution, before the actual Tooling API operation starts. This callback has no reference to the run configuration, and it also runs for project sync, delegated builds and every other Gradle execution. So the selection travels with the execution itself: `InjectSecretsRunConfigListenerJava` (event `processStartScheduled`) puts the run configuration's selection on the run configuration as plain user data, and IntelliJ copies that user data onto the `GradleExecutionSettings` of every execution started from it (`GradleInjectionRegistry`, checked in the 2025.3 bytecode). Executions without it — sync, builds, Gradle tasks from the tool window, other IDE projects — are never injected, and sync (`ExternalSystemTaskType.RESOLVE_PROJECT`) is skipped outright.
 
-Bearbeitet wird konkret das `GradleExecutionSettings`-Objekt: für jedes Secret ruft der Code `settings.addEnvironmentVariable(key, value)` auf. Diese Env-Map übernimmt `GradleExecutionHelper` unverändert in die Tooling-API-Build-Operation, wodurch die Werte im gestarteten Gradle-Daemon-Prozess als Umgebungsvariablen ankommen.
+Concretely, the `GradleExecutionSettings` object is modified: for every secret, the code calls `settings.addEnvironmentVariable(key, value)`. `GradleExecutionHelper` copies this env map unchanged into the Tooling API build operation, so the values arrive as environment variables in the started Gradle daemon process.
 
 ### Spring Boot (`SpringBootApplicationRunConfiguration`)
 
-Eine native Spring-Boot-Run-Configuration (also nicht per "Run using: Gradle" an Gradle delegiert) startet die kompilierte Main-Class direkt als Java-Prozess. Dafür baut die Plattform intern ein `JavaParameters`-Objekt, das anschließend in die tatsächliche `GeneralCommandLine` übersetzt wird — das ist genau der `JavaCommandLineState`-Weg, für den die generische `RunConfigurationExtension`-API gedacht ist.
+A native Spring Boot run configuration (i.e. not delegated to Gradle via "Run using: Gradle") starts the compiled main class directly as a Java process. For this, the platform internally builds a `JavaParameters` object, which is then translated into the actual `GeneralCommandLine` — exactly the `JavaCommandLineState` path the generic `RunConfigurationExtension` API is designed for.
 
-`InjectSecretsRunConfigurationExtension.isApplicableFor(...)` liefert für diesen Konfigurationstyp `true`, `isEnabledFor(...)` liest dazu die persistierte Checkbox aus `InjectSecretsSettings`. Weil hier tatsächlich ein `JavaCommandLineState` durchlaufen wird, ruft die Plattform automatisch `updateJavaParameters(...)` auf, bevor aus den `JavaParameters` die finale Commandline gebaut wird. `patchCommandLine(...)` bleibt bewusst leer — die Injection läuft ausschließlich über die Umgebungsvariablen, nicht über CLI-Argumente.
+`InjectSecretsRunConfigurationExtensionSpringBoot.isApplicableFor(...)` returns `true` for this configuration type, and `isEnabledFor(...)` reads the persisted checkbox from `InjectSecretsSettings`. Because a `JavaCommandLineState` really is run through here, the platform automatically calls `updateJavaParameters(...)` before the final command line is built from the `JavaParameters`. `patchCommandLine(...)` is deliberately left empty — injection works exclusively via environment variables, not via CLI arguments.
 
-Bearbeitet wird konkret `javaParameters.getEnv()` — eine simple `Map<String,String>`, in die `Cache.getInstance().getSecrets()` per `putAll(...)` geschrieben wird. Diese Map übernimmt die Plattform 1:1 als Umgebungsvariablen des gestarteten Java-Prozesses. Wichtig: Wird dieselbe Spring-Boot-Config stattdessen per "Run using: Gradle" ausgeführt, greift nicht dieser Weg, sondern der Gradle-Pfad oben, weil dann kein `JavaCommandLineState` mehr durchlaufen wird.
+Concretely, `javaParameters.getEnv()` is modified — a simple `Map<String,String>` into which the secrets loaded via `Cache.loadSecrets(project, selection)` are written with `putIfAbsent(...)`. The platform passes this map 1:1 as the environment variables of the started Java process. Important: if the same Spring Boot config is run via "Run using: Gradle" instead, this path does not apply, but the Gradle path above does. IntelliJ then runs a generated Gradle run configuration that doesn't carry the Infisical settings, so `InjectSecretsRunConfigListenerSpringBoot` hands the selection over to the next Gradle task execution of the same IDE project (used once, expires after 60 seconds if unclaimed).
 
 ### npm / Node (`AbstractNodeTargetRunProfile`)
 
-npm-/Node-Run-Configs laufen über die modernere "Targets API" des NodeJS-Plugins, die auch Remote-/WSL-/Docker-Ausführungsziele abstrahiert — kein `JavaCommandLineState`, kein `JavaParameters`. Weder der generische `com.intellij.runConfigurationExtension` noch dessen `patchCommandLine`/`updateJavaParameters` werden für diesen Config-Typ jemals aufgerufen.
+npm/Node run configs use the more modern "Targets API" of the NodeJS plugin, which also abstracts remote/WSL/Docker execution targets — no `JavaCommandLineState`, no `JavaParameters`. Neither the generic `com.intellij.runConfigurationExtension` nor its `patchCommandLine`/`updateJavaParameters` are ever called for this config type.
 
-Der Hook ist hier `InjectIntoNpmProcess extends AbstractNodeRunConfigurationExtension`, registriert über den NodeJS-Plugin-eigenen Extension-Point `JavaScript.nodeRunConfigurationExtension` (siehe `plugin.xml`, optionale Abhängigkeit `NodeJS` über `withJavascript.xml`). Statt `updateJavaParameters` überschreibt die Klasse `createLaunchSession(...)`, das eine `NodeRunConfigurationLaunchSession` liefert; deren `addNodeOptionsTo(NodeTargetRun targetRun)` ruft die Plattform kurz vor dem tatsächlichen Start des Node-Prozesses auf. Aktuell liefert `isApplicableFor(...)` hier laut Code-Kommentar (TODO) noch pauschal `true` für alle Node-Configs, statt wie bei Gradle/SpringBoot die Checkbox-Auswahl zu berücksichtigen.
+The hook here is `InjectIntoNpmProcess extends AbstractNodeRunConfigurationExtension`, registered via the NodeJS plugin's own extension point `JavaScript.nodeRunConfigurationExtension` (see `plugin.xml`, optional dependency `NodeJS` via `withJavascript.xml`). Instead of `updateJavaParameters`, the class overrides `createLaunchSession(...)`, which returns a `NodeRunConfigurationLaunchSession`; the platform calls its `addNodeOptionsTo(NodeTargetRun targetRun)` shortly before the Node process actually starts. `isApplicableFor(...)` returns `true` for all Node configs (so the Infisical tab is always shown); `addNodeOptionsTo` reads the run configuration's own `InjectSecretsSettings` and does nothing unless Infisical is enabled there.
 
-Bearbeitet wird konkret das `NodeTargetRun`-Objekt: `targetRun.setEnvData(EnvironmentVariablesData.create(secrets, true))`. `EnvironmentVariablesData` ist derselbe Typ, den auch andere native IntelliJ-Run-Configs für Umgebungsvariablen verwenden; die Plattform wendet ihn beim tatsächlichen Start des Node-Prozesses an — unabhängig davon, ob dieser lokal oder auf einem Remote-Target läuft.
+Concretely, the `NodeTargetRun` object is modified: the secrets are added with `putIfAbsent` to a copy of the run configuration's own variables, and `targetRun.setEnvData(EnvironmentVariablesData.create(merged, data.isPassParentEnvs()))` sets the result (the run configuration's "pass parent environment" setting is kept). `EnvironmentVariablesData` is the same type other native IntelliJ run configs use for environment variables; the platform applies it when the Node process actually starts — regardless of whether it runs locally or on a remote target.
 
 ### Maven (`MavenRunConfiguration`)
 
-Maven ist der einzige der vier unterstützten Typen, bei dem **kein einziger** `RunConfigurationExtension`-Callback zuverlässig feuert — und das hängt zusätzlich von einer IDE-Registry-Einstellung ab, nicht nur vom Konfigurationstyp.
+Maven is the one supported type where **not a single** `RunConfigurationExtension` callback fires reliably although it looks like a Java run — and this additionally depends on an IDE registry setting, not just on the configuration type.
 
-Bis IntelliJ 2025.1 baute `MavenRunConfiguration.getState()` ein `MavenCommandLineState`, das intern ein `JavaParameters`-Objekt erzeugt und dabei ganz normal `JavaRunConfigurationExtensionManager.updateJavaParameters(...)` aufruft — hier hätte der generische Weg wie bei Spring Boot funktioniert. **Seit IntelliJ 2025.2 ist die Registry-Option `maven.use.scripts` standardmäßig aktiviert**, wodurch stattdessen `MavenShCommandLineState` verwendet wird (Maven läuft über ein generiertes Shell-/Batch-Script statt als direkter Java-Prozess). Per Bytecode-Analyse (`javap -c`) des tatsächlich gebündelten `maven.jar` der Ziel-IDE-Version (2025.3.5) bestätigt: `MavenShCommandLineState` ruft **keine** Methode von `JavaRunConfigurationExtensionManager` auf — weder `updateJavaParameters` noch `attachExtensionsToProcess` noch (sowieso nie) `patchCommandLine`.
+Up to IntelliJ 2025.1, `MavenRunConfiguration.getState()` built a `MavenCommandLineState`, which internally creates a `JavaParameters` object and calls `JavaRunConfigurationExtensionManager.updateJavaParameters(...)` as usual — here the generic path would have worked as for Spring Boot. **Since IntelliJ 2025.2, the registry option `maven.use.scripts` is enabled by default**, so `MavenShCommandLineState` is used instead (Maven runs via a generated shell/batch script instead of as a direct Java process). Confirmed by bytecode analysis (`javap -c`) of the `maven.jar` actually bundled with the target IDE version (2025.3.5): `MavenShCommandLineState` calls **no** method of `JavaRunConfigurationExtensionManager` — neither `updateJavaParameters` nor `attachExtensionsToProcess` nor (never anyway) `patchCommandLine`.
 
-Der einzige zuverlässig erreichbare Interventionspunkt ist deshalb `InjectSecretsRunConfigListenerMaven implements ExecutionListener`, Event `processStartScheduled` (feuert vor `RunProfileState.execute()`, also vor jedem State-Aufbau). Er mutiert direkt `config.getRunnerSettings().getEnvironmentProperties()` auf der konkreten `MavenRunConfiguration`-Instanz — kein `Cache`-Relay wie bei Gradle nötig, da die Konfiguration hier direkt vorliegt. `MavenShCommandLineState.getEnv()` liest exakt dieses Feld (zweimal, additiv per `putAll`, bytecode-verifiziert) beim Aufbau der finalen Prozess-Umgebung, unabhängig davon, ob am Ende `MavenCommandLineState` oder `MavenShCommandLineState` läuft.
+The only reliably reachable intervention point is therefore `InjectSecretsRunConfigListenerMaven implements ExecutionListener`, event `processStartScheduled` (fires before `RunProfileState.execute()`, i.e. before any state is built). It directly mutates `config.getRunnerSettings().getEnvironmentProperties()` on the concrete `MavenRunConfiguration` instance, with the secrets loaded for that run configuration's own selection. `MavenShCommandLineState.getEnv()` reads exactly this field (twice, additively via `putAll`, bytecode-verified) when building the final process environment, regardless of whether `MavenCommandLineState` or `MavenShCommandLineState` runs in the end.
 
-**Wichtige Einschränkung:** `MavenRunnerSettings` hat keine Serialisierungs-Sperre — es ist dasselbe Objekt, das IntelliJ beim Speichern der Run-Config in XML schreibt. Anders als bei Gradle/Spring Boot/Node (dort werden transiente, nie persistierte Objekte befüllt) mutiert die Maven-Injection hier potenziell dasselbe Objekt, das in `.idea/runConfigurations/*.xml` landen könnte. Das ist aktuell kein Nice-to-have, sondern die einzige für IDE 2025.3.5 verfügbare Option — ein Maven-eigener, transienter Extension Point existiert dafür (noch) nicht.
+**Important:** `MavenRunnerSettings` has no serialization barrier — it is the same object IntelliJ writes to XML when saving the run config. Unlike Gradle/Spring Boot/Node (where transient, never persisted objects are filled), the Maven injection mutates an object that is saved to `.idea/workspace.xml`/`.idea/runConfigurations/*.xml`. To keep secrets off the disk, the listener only adds keys the user has not set themselves (the user's own environment variables are kept, and win on a name clash), remembers exactly which keys it added, and removes them again in `processStarted`/`processNotStarted` — by then the process environment has already been built (`InjectedEnvVars`). This is currently the only option available for IDE 2025.3.5 — a Maven-specific, transient extension point for this does not exist (yet).
 
-Ab **IntelliJ 2026.1** gibt es einen solchen EP: `MavenExecutionConfiguratorProvider` (`org.jetbrains.idea.maven.runner.executionConfigurator`), der eine transiente, mutable Env-Map statt des persistenten Settings-Objekts liefert — deutlich sauberer, aber im `maven.jar` von 2025.3.5/2025.3.6 nachweislich noch nicht enthalten (per `javap` gegen das tatsächlich gecachte JAR verifiziert, nicht nur anhand der GitHub-master-Quellen vermutet). Sobald die Mindest-IDE-Version des Plugins auf 2026.1+ angehoben wird, sollte hierauf migriert werden.
+Starting with **IntelliJ 2026.1** there is such an EP: `MavenExecutionConfiguratorProvider` (`org.jetbrains.idea.maven.runner.executionConfigurator`), which provides a transient, mutable env map instead of the persistent settings object — much cleaner, but demonstrably not yet included in the `maven.jar` of 2025.3.5/2025.3.6 (verified via `javap` against the JAR actually cached, not just assumed from the GitHub master sources). As soon as the plugin's minimum IDE version is raised to 2026.1+, it should be migrated to this.
 
 ### Nx Console (`NxCommandConfiguration`)
 
-Nx-Console-Run-Configs (`dev.nx.console`, Plugin-Dependency über `withNx.xml`) sind ein
-Sonderfall: Anders als bei Gradle/Spring Boot/npm/Maven/Python bindet `NxCommandConfiguration`
-den generischen "Modify options"-Mechanismus für `RunConfigurationExtension` **gar nicht ein** —
-Checkbox und Environment-Dropdown lassen sich hier also nicht wie bei den anderen Typen anzeigen.
+Nx Console run configs (`dev.nx.console`, plugin dependency via `withNx.xml`) are a
+special case: unlike Gradle/Spring Boot/npm/Maven/Python, `NxCommandConfiguration` does
+**not include** the generic "Modify options" mechanism for `RunConfigurationExtension` at all —
+so the checkbox and environment dropdown cannot be shown here as for the other types.
 
-`InjectSecretsRunConfigurationsExtensionNx implements RunConfigurationExtension` existiert zwar
-(`isApplicableFor(...)` liefert `true` für `NxCommandConfiguration`), aber `patchCommandLine(...)`
-und `updateJavaParameters(...)` bleiben laut Code-Kommentar bewusst leer — eine unverifizierte
-Hypothese, dass Nx Console intern eine `GeneralCommandLine`-basierte `CommandLineState` nutzt.
-Mangels Zugriff auf den Nx-Console-Quellcode ließ sich das nicht bestätigen; diese Klasse ist
-aktuell im Wesentlichen ein Platzhalter (siehe Abschnitt "Bekannte Grenzen" in
-[SYSTEM_ARCHITEKTUR.md](SYSTEM_ARCHITEKTUR.md#9-bekannte-grenzen)).
+`InjectSecretsRunConfigurationsExtensionNx implements RunConfigurationExtension` does exist
+(`isApplicableFor(...)` returns `true` for `NxCommandConfiguration`), but according to a code comment
+`patchCommandLine(...)` and `updateJavaParameters(...)` are deliberately left empty — an unverified
+hypothesis that Nx Console internally uses a `GeneralCommandLine`-based `CommandLineState`.
+Without access to the Nx Console source code this could not be confirmed; this class is
+currently essentially a placeholder (see the "Known limitations" section in
+[docs/architecture.md](docs/architecture.md#8-known-limitations)).
 
-Der tatsächlich wirksame Mechanismus ist ein **Before-Launch-Task** statt einer
+The mechanism that actually works is a **before-launch task** instead of a
 `RunConfigurationExtension`:
 
-1. `InjectSecretsBeforeRunTaskProviderNx extends BeforeRunTaskProvider<...>` registriert einen
-   neuen Eintrag **"Infisical: Secrets injizieren"** in der "Before launch"-Liste jeder
-   Nx-Run-Configuration (Extension Point `com.intellij.stepsBeforeRunProvider`,
-   `createTask(...)` nur für `NxCommandConfiguration`).
-2. Da es kein "Modify options"-Tab gibt, läuft Projekt-/Environment-Auswahl über einen eigenen
-   Dialog: Doppelklick auf den Before-Launch-Eintrag ruft `configureTask(...)` auf, der
-   `InjectSecretsBeforeRunTaskDialogNx` öffnet (Login-Button, Projekt- und Environment-Dropdown —
-   inhaltlich das Pendant zur Checkbox/Dropdown-UI der anderen Run-Typen, nur eben als Dialog statt
-   als Tab). Die Auswahl landet in den Feldern `project`/`environment` von
-   `InjectSecretsBeforeRunTaskNx`, die per eigenem `readExternal`/`writeExternal` persistiert
-   werden — unabhängig vom generischen `InjectSecretsSettings`, das die anderen Run-Typen nutzen.
-3. Die eigentliche Injection passiert in `executeTask(...)`, das vor jedem Start der
-   Nx-Run-Configuration läuft: `Cache.getInstance().setRunConfigSelection(...)` und
-   `Cache.getInstance().setCache(project)` laden die Secrets wie bei den anderen Typen, danach
-   werden sie per `putIfAbsent` in `NxRunSettings.getEnvironmentVariables()` gemergt (manuell in
-   der Run-Config gesetzte Werte werden nicht überschrieben) und über
-   `config.setNxRunSettings(...)` zurückgeschrieben.
-4. **Cleanup nach dem Start:** Weil `NxRunSettings` — wie bei Maven — Teil des persistierbaren
-   Run-Config-Objekts ist, würde ein Speichern der Konfiguration nach dem Start sonst die Secrets
-   im Klartext in die Run-Config-XML schreiben. `InjectSecretsRunConfigListenerNx implements
-   ExecutionListener` reagiert deshalb auf `processStarted` (nicht `processStartScheduled` wie bei
-   Maven/Python) und entfernt alle Keys, die aktuell in `Cache.getInstance().getSecrets()` stehen,
-   wieder aus `NxRunSettings.getEnvironmentVariables()` — die Secrets sind dann nur für die kurze
-   Zeitspanne zwischen Prozessstart-Vorbereitung und tatsächlichem Prozessstart in der
-   Run-Config-Instanz vorhanden.
+1. `InjectSecretsBeforeRunTaskProviderNx extends BeforeRunTaskProvider<...>` registers a
+   new entry **"Infisical: Inject secrets"** in the "Before launch" list of every
+   Nx run configuration (extension point `com.intellij.stepsBeforeRunProvider`,
+   `createTask(...)` only for `NxCommandConfiguration`).
+2. Since there is no "Modify options" tab, project/environment selection goes through a separate
+   dialog: double-clicking the before-launch entry calls `configureTask(...)`, which opens
+   `InjectSecretsBeforeRunTaskDialogNx` (login button, project and environment dropdowns and the
+   Path folder dropdown `SecretPathComboBox` — the counterpart of the checkbox/dropdown UI of the
+   other run types, just as a dialog instead of a tab). The selection ends up in the
+   `project`/`environment`/`secretPath` fields of
+   `InjectSecretsBeforeRunTaskNx`, which are persisted via their own `readExternal`/`writeExternal`
+   — independently of the generic `InjectSecretsSettings` used by the other run types.
+3. The actual injection happens in `executeTask(...)`, which runs before every start of the
+   Nx run configuration: `Cache.loadSecrets(project, selection)` loads the secrets of the task's
+   selection; then they are merged into `NxRunSettings.getEnvironmentVariables()` via
+   `InjectedEnvVars.merge` (values set manually in the run config are not overwritten), and the
+   added entries are remembered on the `ExecutionEnvironment`.
+4. **Cleanup after start:** Because `NxRunSettings` — as with Maven — is part of the persistable
+   run config object, saving the configuration after the start would otherwise write the secrets
+   in plain text into the run config XML. `InjectSecretsRunConfigListenerNx implements
+   ExecutionListener` therefore reacts to `processStarted` (not `processStartScheduled` as for
+   Maven/Python) and `processNotStarted`, and removes exactly the entries this run added
+   (`InjectedEnvVars.withoutInjected`) from `NxRunSettings.getEnvironmentVariables()` again — so the secrets are only present in the
+   run config instance for the short time between preparing the process start and the actual
+   process start.
 
-> **Ungetestet:** Für die Nx-Injection existieren aktuell keine automatisierten Tests (anders als
-> `InjectIntoGradleProcessTest`/`InjectIntoNpmProcessTest`) — das Verhalten ist ausschließlich per
-> Code-Review nachvollzogen, nicht durch einen Sandbox-Rauchtest oder Unit-Tests abgesichert.
+> **Untested:** There are currently no automated tests for the Nx injection (unlike
+> `InjectIntoGradleProcessTest`/`InjectIntoNpmProcessTest`) — the behavior has only been traced
+> through code review, not backed by a sandbox smoke test or unit tests.
 
 ### Python (`AbstractPythonRunConfiguration`)
 
-Python-Run-Configs sind kein `JavaCommandLineState` — es gibt kein `JavaParameters`-Objekt, und
-`updateJavaParameters(...)` existiert auf der dafür relevanten Basisklasse gar nicht erst als
-überschreibbare Methode. Der generische `com.intellij.runConfigurationExtension`, den
-Gradle/Spring-Boot/Maven nutzen, greift bei Python außerdem gar nicht in der "Modify options"-UI:
-Das Python-Plugin definiert dafür einen eigenen Extension-Point,
-`Pythonid.runConfigurationExtension` (Interface `com.jetbrains.python.run.PythonRunConfigurationExtension`,
-Basisklasse `RunConfigurationExtensionBase<AbstractPythonRunConfiguration<?>>`) — per
-Bytecode-Analyse des `intellij.python.community.impl`-Moduls verifiziert.
+Python run configs are not a `JavaCommandLineState` — there is no `JavaParameters` object, and
+`updateJavaParameters(...)` does not even exist as an overridable method on the relevant
+base class. The generic `com.intellij.runConfigurationExtension` used by
+Gradle/Spring Boot/Maven also does not take effect in the "Modify options" UI for Python:
+the Python plugin defines its own extension point for this,
+`Pythonid.runConfigurationExtension` (interface `com.jetbrains.python.run.PythonRunConfigurationExtension`,
+base class `RunConfigurationExtensionBase<AbstractPythonRunConfiguration<?>>`) — verified by
+bytecode analysis of the `intellij.python.community.impl` module.
 
-`InjectSecretsRunConfigurationsExtensionPython extends PythonRunConfigurationExtension`, registriert
-unter `Pythonid.runConfigurationExtension` (nicht unter `com.intellij`, siehe `withPython.xml`),
-sorgt ausschließlich für den Checkbox/Dropdown-Tab in "Modify options" (`isApplicableFor`,
-`isEnabledFor`, `createEditor`). `patchCommandLine(...)` ist hier zwar abstract und muss
-implementiert werden, bleibt aber bewusst leer: Community-Berichte zufolge wird der Callback für
-Python-Configs in der Praxis nicht zuverlässig aufgerufen.
+`InjectSecretsRunConfigurationsExtensionPython extends PythonRunConfigurationExtension`, registered
+under `Pythonid.runConfigurationExtension` (not under `com.intellij`, see `withPython.xml`),
+only provides the checkbox/dropdown tab in "Modify options" (`isApplicableFor`,
+`isEnabledFor`, `createEditor`). `patchCommandLine(...)` is abstract here and must be
+implemented, but is deliberately left empty: according to community reports, the callback is
+not reliably called for Python configs in practice.
 
-Die eigentliche Injection läuft deshalb — wie bei Maven — über
-`InjectSecretsRunConfigListenerPython implements ExecutionListener`, Event
-`processStartScheduled`. Dort wird direkt `config.getEnvs()` gelesen, die Secrets per
-`putIfAbsent` gemerged (damit manuell in der Run-Config gesetzte Env-Vars nicht überschrieben
-werden) und über `config.setEnvs(...)` zurückgeschrieben.
+The actual injection therefore runs — as for Maven — via
+`InjectSecretsRunConfigListenerPython implements ExecutionListener`, event
+`processStartScheduled`. There, `config.getEnvs()` is read directly, the secrets are merged via
+`putIfAbsent` (so that env vars set manually in the run config are not overwritten)
+and written back via `config.setEnvs(...)`. Because `config.getEnvs()` is saved with the run config,
+the listener removes exactly the keys it added again in `processStarted`/`processNotStarted`
+(`InjectedEnvVars`), so secrets are not written to `.idea/workspace.xml`.
 
-**Gradle-Dependency-Besonderheit:** `AbstractPythonRunConfiguration` steckt nicht im Pythonid-Plugin
-selbst, sondern im davon abhängigen Basis-Plugin **PythonCore** — Pythonid liefert nur die
-Pro-Zusatzfunktionen (Jupyter, Remote-Interpreter, Profiling). Per Jar-Inspektion (`jar tf`)
-verifiziert: `com/jetbrains/python/run/AbstractPythonRunConfiguration.class` liegt in
-`intellij.python.community.impl.jar` (PythonCore), nicht in irgendeinem Pythonid-Jar. In
-`build.gradle.kts` müssen deshalb **beide** Plugins deklariert werden:
-`compatiblePlugin("PythonCore")` und `compatiblePlugin("Pythonid")`.
+**Gradle dependency quirk:** `AbstractPythonRunConfiguration` is not in the Pythonid plugin
+itself, but in the base plugin **PythonCore** it depends on — Pythonid only provides the
+Pro extras (Jupyter, remote interpreters, profiling). Verified by jar inspection (`jar tf`):
+`com/jetbrains/python/run/AbstractPythonRunConfiguration.class` is in
+`intellij.python.community.impl.jar` (PythonCore), not in any Pythonid jar. In
+`build.gradle.kts`, **both** plugins must therefore be declared:
+`compatiblePlugin("PythonCore")` and `compatiblePlugin("Pythonid")`.
 
+## Credits
+
+The key in the plugin icon is adapted from [Lucide](https://lucide.dev) (ISC License,
+Copyright (c) Lucide Contributors).

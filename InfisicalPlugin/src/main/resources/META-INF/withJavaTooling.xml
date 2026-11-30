@@ -1,18 +1,17 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
-        <runConfigurationExtension implementation="com.abuscom.infisicalplugin.infisical.injectSecrets.gradle.InjectSecretsRunConfigurationExtension"/>
+        <runConfigurationExtension implementation="io.github.foobarbon.infisicalplugin.infisical.injectSecrets.gradle.InjectSecretsRunConfigurationExtension"/>
     </extensions>
 
     <applicationListeners>
-        <listener class="com.abuscom.infisicalplugin.infisical.injectSecrets.gradle.InjectSecretsRunConfigListenerJava" topic="com.intellij.execution.ExecutionListener"/>
+        <listener class="io.github.foobarbon.infisicalplugin.infisical.injectSecrets.gradle.InjectSecretsRunConfigListenerJava" topic="com.intellij.execution.ExecutionListener"/>
     </applicationListeners>
 
 
-    <!-- Der extension point der direkt in den Gradle process sich dazwischenhaengt und die env setten kann. -->
+    <!-- The extension point that hooks directly into the Gradle process and can set its environment. -->
     <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
     <executionHelperExtension
-            implementation="com.abuscom.infisicalplugin.infisical.injectSecrets.gradle.InjectIntoGradleProcess"/>
+            implementation="io.github.foobarbon.infisicalplugin.infisical.injectSecrets.gradle.InjectIntoGradleProcess"/>
     </extensions>
     <depends>com.intellij.gradle</depends>
-    <depends optional="true" config-file="withSpringBoot.xml">com.intellij.spring.boot</depends>
 </idea-plugin>

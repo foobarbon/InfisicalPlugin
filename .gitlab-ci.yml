@@ -1,2 +1,0 @@
-include:
-  - local: 'InfisicalPlugin/.gitlab-ci.yml'

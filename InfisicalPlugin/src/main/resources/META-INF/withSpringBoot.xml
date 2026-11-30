@@ -1,9 +1,9 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
-        <runConfigurationExtension implementation="com.abuscom.infisicalplugin.infisical.injectSecrets.springboot.InjectSecretsRunConfigurationExtensionSpringBoot"/>
+        <runConfigurationExtension implementation="io.github.foobarbon.infisicalplugin.infisical.injectSecrets.springboot.InjectSecretsRunConfigurationExtensionSpringBoot"/>
     </extensions>
 
     <applicationListeners>
-        <listener class="com.abuscom.infisicalplugin.infisical.injectSecrets.springboot.InjectSecretsRunConfigListenerSpringBoot" topic="com.intellij.execution.ExecutionListener"/>
+        <listener class="io.github.foobarbon.infisicalplugin.infisical.injectSecrets.springboot.InjectSecretsRunConfigListenerSpringBoot" topic="com.intellij.execution.ExecutionListener"/>
     </applicationListeners>
 </idea-plugin>

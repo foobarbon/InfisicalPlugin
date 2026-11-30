@@ -1,18 +1,8 @@
-# 1:1 translation of .gitlab-ci.yml (stages: prepare -> validate -> publish).
-#
-# Differences from the GitLab version, and why:
-# - No separate "prepare" job: gradle/actions/setup-gradle caches the Gradle
-#   store per job automatically (keyed by wrapper/lockfiles), so GitLab's
-#   manual pull-push/pull cache split isn't needed here.
-# - Jobs run on ubuntu-latest with actions/setup-java instead of the
-#   eclipse-temurin Docker images, since GitHub's cache/artifact actions need
-#   Node.js in the job container and the alpine-based image doesn't have it.
-# - publishPlugin publishes to a GitHub Release (zip + updatePlugins.xml)
-#   instead of GitLab's generic package registry, since GitHub has no
-#   equivalent generic package endpoint. This is a different target than the
-#   existing release.yml (which publishes to the JetBrains Marketplace) -
-#   worth reconciling with that workflow if a self-hosted update site isn't
-#   actually needed on the GitHub side.
+# Build, test and plugin verifier on every push; on a version tag (vX.Y.Z), check
+# that the tag matches `version` in gradle.properties, build the plugin zip and
+# publish it as a GitHub Release (notes taken from CHANGELOG.md) together with an
+# updatePlugins.xml, so the release URL can be used as a custom plugin repository.
+# Release steps: docs/releasing.md
 
 name: CI
 
@@ -25,7 +15,6 @@ on:
 jobs:
   test:
     name: Test
-    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -85,7 +74,7 @@ jobs:
   buildPlugin:
     name: Build plugin
     if: github.ref_type == 'tag'
-    needs: [verifyPlugin]
+    needs: [test, verifyPlugin]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -100,15 +89,33 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Build plugin zip
+      - name: Check that the tag matches the project version
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          ./gradlew buildPlugin -Pversion="${VERSION}"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PROJECT_VERSION=$(grep -E '^version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          if [ "${TAG_VERSION}" != "${PROJECT_VERSION}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version=${PROJECT_VERSION} in gradle.properties"
+            exit 1
+          fi
+
+      - name: Build plugin zip
+        run: ./gradlew buildPlugin
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          ./gradlew -q getChangelog --project-version="${GITHUB_REF_NAME#v}" --no-header --no-links \
+            --output-file="$PWD/build/distributions/release-notes.md"
+          test -s build/distributions/release-notes.md || {
+            echo "::error::CHANGELOG.md has no section for ${GITHUB_REF_NAME#v}; run ./gradlew patchChangelog before tagging"
+            exit 1
+          }
 
       - uses: actions/upload-artifact@v7
         with:
           name: plugin-zip
-          path: InfisicalPlugin/build/distributions/*.zip
+          path: |
+            InfisicalPlugin/build/distributions/*.zip
+            InfisicalPlugin/build/distributions/release-notes.md
 
   publishPlugin:
     name: Publish plugin
@@ -136,15 +143,18 @@ jobs:
           unzip -p /tmp/plugin.jar META-INF/plugin.xml > /tmp/plugin.xml
           VERSION=$(grep -o '<version>[^<]*</version>' /tmp/plugin.xml | sed -e 's/<version>//' -e 's/<\/version>//')
           SINCE_BUILD=$(grep -o 'since-build="[^"]*"' /tmp/plugin.xml | head -1 | cut -d'"' -f2)
+          UNTIL_BUILD=$(grep -o 'until-build="[^"]*"' /tmp/plugin.xml | head -1 | cut -d'"' -f2)
+          UNTIL_ATTR=""
+          if [ -n "${UNTIL_BUILD}" ]; then UNTIL_ATTR=" until-build=\"${UNTIL_BUILD}\""; fi
           ZIP_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${ZIP_NAME}"
           UPDATE_PLUGINS_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/updatePlugins.xml"
 
           cat > build/distributions/updatePlugins.xml <<EOF
           <plugins>
-            <plugin id="com.abuscom.infisicalplugin.InfisicalPlugin"
+            <plugin id="io.github.foobarbon.infisicalplugin"
                     url="${ZIP_URL}"
                     version="${VERSION}">
-              <idea-version since-build="${SINCE_BUILD}"/>
+              <idea-version since-build="${SINCE_BUILD}"${UNTIL_ATTR}/>
             </plugin>
           </plugins>
           EOF
@@ -152,6 +162,7 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             --repo "${GITHUB_REPOSITORY}" \
             --title "${GITHUB_REF_NAME}" \
+            --notes-file build/distributions/release-notes.md \
             build/distributions/*.zip build/distributions/updatePlugins.xml
 
-          echo "Custom Plugin Repository URL (in IntelliJ eintragen): ${UPDATE_PLUGINS_URL}"
+          echo "Custom Plugin Repository URL (add it in IntelliJ): ${UPDATE_PLUGINS_URL}"

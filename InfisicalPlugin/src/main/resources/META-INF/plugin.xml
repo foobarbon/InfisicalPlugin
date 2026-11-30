@@ -1,32 +1,50 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
     <!-- Unique identifier of the plugin. It should be FQN. It cannot be changed between the plugin versions. -->
-    <id>com.abuscom.infisicalplugin.InfisicalPlugin</id>
+    <id>io.github.foobarbon.infisicalplugin</id>
 
     <!-- Public plugin name should be written in Title Case.
      Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
-    <name>Infisical for IDE</name>
+    <name>Let's Get Infisical</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://www.abuscom.com">Abuscom</vendor>
+    <vendor url="https://github.com/foobarbon" email="foobarbon@proton.me">foobarbon</vendor>
 
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        Integrates Infisical secrets management into IntelliJ IDEA. Browse secrets in a dedicated
-        tool window and inject them automatically into Gradle/Spring Boot run configurations.
+        Unofficial plugin for integrating Infisical secrets management into IntelliJ IDEA.
+        Log in once through the browser,
+        pick a project, environment and folder per run configuration, and the plugin injects the
+        secrets as environment variables when Gradle, Spring Boot, JUnit, Maven, npm/Node, Python
+        or Nx run configurations start. Read-only: the plugin never changes anything in Infisical.
         ]]></description>
 
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
-    <depends optional="true" config-file="withSpringBoot.xml">com.intellij.spring</depends>
+    <!-- Include withSpringBoot.xml only here: including it a second time (e.g. from withJavaTooling.xml)
+         registers the extension twice, which shows two "Infisical" entries in "Modify options".
+         The id must be com.intellij.spring.boot (not com.intellij.spring): only a declared dependency
+         lets the plugin's class loader find the Spring Boot run configuration class, see
+         SpringBootRunConfigurationSupport. -->
+    <depends optional="true" config-file="withSpringBoot.xml">com.intellij.spring.boot</depends>
     <depends optional="true" config-file="withJavaTooling.xml">com.intellij.modules.java</depends>
+    <depends optional="true" config-file="withJUnit.xml">JUnit</depends>
     <depends optional="true" config-file="withJavascript.xml">NodeJS</depends>
     <depends optional="true" config-file="withApacheMaven.xml">org.jetbrains.idea.maven</depends>
-    <depends optional="true" config-file= "withPython.xml">Pythonid</depends>
-    <depends optional="true" config-file= "withNx.xml">dev.nx.console</depends>
+    <depends optional="true" config-file="withPython.xml">Pythonid</depends>
+    <depends optional="true" config-file="withNx.xml">dev.nx.console</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <notificationGroup id="Infisical Notifications" displayType="BALLOON"/>
+        <applicationConfigurable parentId="tools"
+                                 instance="io.github.foobarbon.infisicalplugin.infisical.settings.InfisicalSettingsConfigurable"
+                                 id="io.github.foobarbon.infisicalplugin.settings"
+                                 displayName="Infisical"/>
     </extensions>
+
+    <applicationListeners>
+        <listener class="io.github.foobarbon.infisicalplugin.infisical.login.TokenPreloader"
+                  topic="com.intellij.ide.AppLifecycleListener"/>
+    </applicationListeners>
 </idea-plugin>
